@@ -953,9 +953,14 @@ def render_cv_form() -> None:
                 if (marker) {{
                     const col = marker.closest('[data-testid="stColumn"]') || marker.closest('.stColumn');
                     if (col) {{
-                        col.style.position = 'sticky';
-                        col.style.top = '46px';
-                        col.style.alignSelf = 'flex-start';
+                        if (window.parent.innerWidth > 768) {{
+                            col.style.position = 'sticky';
+                            col.style.top = '46px';
+                            col.style.alignSelf = 'flex-start';
+                        }} else {{
+                            col.style.position = 'static';
+                            col.style.top = 'auto';
+                        }}
                     }}
                 }}
                 let firstMissingEl = null;
