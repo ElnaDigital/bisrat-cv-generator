@@ -116,32 +116,33 @@ def _inject_theme_css(dark_mode: bool) -> None:
             border: 1px solid var(--border-color) !important;
         }}
 
-        /* Alerts (Info, Success, Warning, Error) readable in both Light & Dark Mode */
-        div[data-testid="stAlert"] > div,
-        div[data-testid="stAlertContainer"] > div,
-        div[role="alert"] {{
+        /* Alerts (Info, Success, Warning, Error) — single clean border in both Light & Dark Mode */
+        div[data-testid="stAlert"] {{
             background-color: var(--alert-info-bg) !important;
             border: 1px solid var(--alert-info-border) !important;
+            border-radius: 10px !important;
             color: var(--alert-text) !important;
         }}
-        div[data-testid="stAlert"]:has([data-testid="stAlertContentSuccess"]) > div,
-        div[data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) > div {{
+        div[data-testid="stAlert"]:has([data-testid="stAlertContentSuccess"]) {{
             background-color: var(--alert-ok-bg) !important;
             border: 1px solid var(--alert-ok-border) !important;
         }}
-        div[data-testid="stAlert"]:has([data-testid="stAlertContentWarning"]) > div,
-        div[data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) > div {{
+        div[data-testid="stAlert"]:has([data-testid="stAlertContentWarning"]) {{
             background-color: var(--alert-warn-bg) !important;
             border: 1px solid var(--alert-warn-border) !important;
         }}
-        div[data-testid="stAlert"]:has([data-testid="stAlertContentError"]) > div,
-        div[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) > div {{
+        div[data-testid="stAlert"]:has([data-testid="stAlertContentError"]) {{
             background-color: var(--alert-err-bg) !important;
             border: 1px solid var(--alert-err-border) !important;
         }}
-        div[data-testid="stAlert"] *,
-        div[data-testid="stAlertContainer"] *,
-        div[role="alert"] * {{
+        div[data-testid="stAlert"] div,
+        div[data-testid="stAlert"] [role="alert"],
+        div[data-testid="stAlert"] [data-testid="stAlertContainer"] {{
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+        }}
+        div[data-testid="stAlert"] * {{
             color: var(--alert-text) !important;
         }}
 
@@ -171,15 +172,15 @@ def _inject_theme_css(dark_mode: bool) -> None:
             margin: 0;
         }}
 
-        /* Sticky completion bar */
+        /* Sticky completion bar (centered compact pill below top toolbar) */
         .progress-card {{
             background: var(--bg-card);
             border: 1px solid var(--border-color);
             border-radius: 10px;
-            padding: 10px 16px;
-            margin-bottom: 10px;
+            padding: 8px 16px;
+            max-width: 700px;
+            margin: 0 auto 8px auto;
             box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
-            transition: box-shadow 0.25s ease;
         }}
         .progress-card:hover {{
             box-shadow: var(--card-shadow-hover);
@@ -187,17 +188,17 @@ def _inject_theme_css(dark_mode: bool) -> None:
         div[data-testid="stElementContainer"]:has(.sticky-progress),
         .element-container:has(.sticky-progress) {{
             position: sticky !important;
-            top: 0.4rem !important;
-            z-index: 999 !important;
-            background: var(--bg-main) !important;
-            padding-top: 4px !important;
-            padding-bottom: 4px !important;
+            top: 2.9rem !important;
+            z-index: 998 !important;
+            background: transparent !important;
+            padding-top: 2px !important;
+            padding-bottom: 2px !important;
         }}
 
         /* Sticky left column (Passport + Photos) locked in place without inner scrollbar */
         div[data-testid="stColumn"]:has(.sticky-left-col) {{
             position: sticky !important;
-            top: 7.4rem !important;
+            top: 9.2rem !important;
             align-self: flex-start !important;
             overflow: visible !important;
         }}
