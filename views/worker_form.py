@@ -590,6 +590,32 @@ def _apply_ocr_result(draft: dict[str, Any], res: dict[str, Any]) -> None:
     st.session_state["form_reset_ver"] = st.session_state.get("form_reset_ver", 0) + 1
 
 
+def _render_progress_card(progress_slot, draft: dict[str, Any]) -> int:
+    pct, cat_breakdown = _compute_category_progress(draft)
+    cat_pills = " · ".join(
+        f'<span style="color:{"#16A34A" if c["complete"] else "var(--text-muted)"};font-weight:{"700" if c["complete"] else "500"};">{c["name"]} {c["done"]}/{c["total"]}</span>'
+        for c in cat_breakdown
+    )
+    progress_slot.markdown(
+        f"""
+        <div class="sticky-progress">
+            <div class="progress-card">
+                <div class="progress-header">
+                    <span class="progress-title">CV Completion Status</span>
+                    <span class="progress-pct">{pct}% Complete</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" style="width: {pct}%;"></div>
+                </div>
+                <div style="margin-top:5px;font-size:0.74rem;line-height:1.3;">{cat_pills}</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    return pct
+
+
 def render_cv_form() -> None:
     draft = _get_draft()
     focus_sec = st.session_state.get("focus_section")
@@ -632,6 +658,7 @@ def render_cv_form() -> None:
     with left_col:
         st.markdown('<div class="sticky-left-col"></div>', unsafe_allow_html=True)
         progress_slot = st.empty()
+        initial_pct = _render_progress_card(progress_slot, draft)
 
         with st.container(border=True):
             st.markdown('<div id="sec_passport_photo"></div>', unsafe_allow_html=True)
@@ -974,35 +1001,15 @@ def render_cv_form() -> None:
         height=0,
     )
 
-    # Update sticky completion bar NOW that all inputs have updated draft
-    pct, cat_breakdown = _compute_category_progress(draft)
-    cat_pills = " · ".join(
-        f'<span style="color:{"#16A34A" if c["complete"] else "var(--text-muted)"};font-weight:{"700" if c["complete"] else "500"};">{c["name"]} {c["done"]}/{c["total"]}</span>'
-        for c in cat_breakdown
-    )
-    progress_slot.markdown(
-        f"""
-        <div class="sticky-progress">
-            <div class="progress-card">
-                <div class="progress-header">
-                    <span class="progress-title">CV Completion Status</span>
-                    <span class="progress-pct">{pct}% Complete</span>
-                </div>
-                <div class="progress-track">
-                    <div class="progress-fill" style="width: {pct}%;"></div>
-                </div>
-                <div style="margin-top:5px;font-size:0.74rem;line-height:1.3;">{cat_pills}</div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    # Update sticky completion bar NOW that all inputs have updated draft (only re-render if changed)
+    pct = _render_progress_card(progress_slot, draft) if _compute_category_progress(draft)[0] != initial_pct else initial_pct
 
     # Bottom Generate Bar — Generate CV aligned on RIGHT with small output text underneath
     st.divider()
     out_name = draft.get("output_filename", "").strip() or draft.get("full_name", "").strip() or "worker_cv"
     _, gen_col = st.columns([2.8, 1.2])
     with gen_col:
+        st.markdown('<div class="gen-cv-anchor"></div>', unsafe_allow_html=True)
         generate_clicked = st.button("Generate CV", type="primary", use_container_width=True)
         st.caption(f"Output: `{out_name}.pdf` (2 A4 pages · {pct}%)")
 
