@@ -93,7 +93,7 @@ def _inject_theme_css(dark_mode: bool) -> None:
             padding-bottom: 2rem !important;
         }}
 
-        html, body, .stApp, [class*="css"] {{
+        html, body, .stApp, [data-testid="stAppViewContainer"] {{
             font-family: 'Plus Jakarta Sans', 'Cairo', system-ui, -apple-system, sans-serif !important;
             background-color: var(--bg-main) !important;
             color: var(--text-main) !important;
@@ -281,12 +281,14 @@ def _inject_theme_css(dark_mode: bool) -> None:
             box-shadow: var(--card-shadow-hover);
         }}
 
-        /* Sticky left column (Progress + Passport + Photos) locked together below top toolbar */
-        div[data-testid="stColumn"]:has(.sticky-left-col) {{
-            position: sticky !important;
-            top: 2.9rem !important;
-            align-self: flex-start !important;
-            overflow: visible !important;
+        /* Sticky left column (Progress + Passport + Photos) locked on desktop only */
+        @media (min-width: 769px) {{
+            div[data-testid="stColumn"]:has(.sticky-left-col) {{
+                position: sticky !important;
+                top: 2.9rem !important;
+                align-self: flex-start !important;
+                overflow: visible !important;
+            }}
         }}
         div[data-testid="stColumn"]:has(.sticky-left-col) [data-testid="stVerticalBlock"] {{
             gap: 0.42rem !important;
@@ -788,10 +790,17 @@ def _inject_theme_css(dark_mode: bool) -> None:
 
         @media (max-width: 768px) {{
             .block-container {{
-                padding-left: 1rem !important;
-                padding-right: 1rem !important;
+                padding-left: 0.75rem !important;
+                padding-right: 0.75rem !important;
+                padding-top: 1.5rem !important;
             }}
             .hero-title {{ font-size: 1.35rem; }}
+            .hero-logo {{ height: 48px !important; }}
+            .hero-logo-wrap {{ justify-content: flex-start !important; margin-top: 6px; }}
+            div[data-testid="stRadio"]:has([aria-label="Navigation"]) > div[role="radiogroup"] {{
+                flex-wrap: wrap !important;
+                gap: 12px !important;
+            }}
         }}
         </style>
         """,
