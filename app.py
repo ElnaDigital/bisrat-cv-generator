@@ -174,14 +174,18 @@ def _inject_theme_css(dark_mode: bool) -> None:
 
         /* Sticky completion bar (left-aligned, equal width with Passport & Photos card) */
         .progress-card {{
+            box-sizing: border-box;
             background: var(--bg-card);
             border: 1px solid var(--border-color);
             border-radius: 10px;
             padding: 8px 14px;
             width: 100%;
             max-width: 100%;
-            margin: 0 0 6px 0;
+            margin: 0 0 12px 0 !important;
             box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+        }}
+        div[data-testid="stColumn"]:has(.sticky-left-col) div[data-testid="stElementContainer"]:has(.sticky-progress) {{
+            margin-bottom: 8px !important;
         }}
         .progress-card:hover {{
             box-shadow: var(--card-shadow-hover);
