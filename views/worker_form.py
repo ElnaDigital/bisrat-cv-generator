@@ -625,15 +625,13 @@ def render_cv_form() -> None:
                     st.session_state["confirm_clear_all"] = False
                     st.rerun()
 
-    # Placeholder for sticky completion progress bar (populated AFTER inputs update draft)
-    progress_slot = st.empty()
-
     # Main 2-column workspace (wider left column so all 3 uploaders show Drag & Drop + Upload)
     left_col, right_col = st.columns([1.25, 2.0], gap="large")
 
-    # LEFT COLUMN (sticky, Passport & Photos together in ONE compact card)
+    # LEFT COLUMN (sticky: Progress bar + Passport & Photos aligned to equal left width)
     with left_col:
         st.markdown('<div class="sticky-left-col"></div>', unsafe_allow_html=True)
+        progress_slot = st.empty()
 
         with st.container(border=True):
             st.markdown('<div id="sec_passport_photo"></div>', unsafe_allow_html=True)
@@ -929,7 +927,7 @@ def render_cv_form() -> None:
                     const col = marker.closest('[data-testid="stColumn"]') || marker.closest('.stColumn');
                     if (col) {{
                         col.style.position = 'sticky';
-                        col.style.top = '96px';
+                        col.style.top = '46px';
                         col.style.alignSelf = 'flex-start';
                     }}
                 }}
