@@ -172,33 +172,25 @@ def _inject_theme_css(dark_mode: bool) -> None:
             margin: 0;
         }}
 
-        /* Sticky completion bar (centered compact pill below top toolbar) */
+        /* Sticky completion bar (left-aligned, equal width with Passport & Photos card) */
         .progress-card {{
             background: var(--bg-card);
             border: 1px solid var(--border-color);
             border-radius: 10px;
-            padding: 8px 16px;
-            max-width: 700px;
-            margin: 0 auto 8px auto;
+            padding: 8px 14px;
+            width: 100%;
+            max-width: 100%;
+            margin: 0 0 6px 0;
             box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
         }}
         .progress-card:hover {{
             box-shadow: var(--card-shadow-hover);
         }}
-        div[data-testid="stElementContainer"]:has(.sticky-progress),
-        .element-container:has(.sticky-progress) {{
-            position: sticky !important;
-            top: 2.9rem !important;
-            z-index: 998 !important;
-            background: transparent !important;
-            padding-top: 2px !important;
-            padding-bottom: 2px !important;
-        }}
 
-        /* Sticky left column (Passport + Photos) locked in place without inner scrollbar */
+        /* Sticky left column (Progress + Passport + Photos) locked together below top toolbar */
         div[data-testid="stColumn"]:has(.sticky-left-col) {{
             position: sticky !important;
-            top: 9.2rem !important;
+            top: 2.9rem !important;
             align-self: flex-start !important;
             overflow: visible !important;
         }}
