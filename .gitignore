@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/history_pdfs/*
+data/history.json
+data/default_settings.json
+data/sample_*.pdf
+.streamlit/secrets.toml
