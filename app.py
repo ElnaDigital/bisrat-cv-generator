@@ -1,8 +1,10 @@
 """Bisrat Travel Agency — Single-page Worker CV PDF Generator with Light/Dark Mode."""
 
+import base64
+from pathlib import Path
 import streamlit as st
 
-from config import APP_BRAND_EN, APP_SUBTITLE, APP_TITLE
+from config import APP_BRAND_EN, APP_SUBTITLE, APP_TITLE, ASSETS_DIR
 from views.default_settings import render_default_settings_tab
 from views.worker_form import render_batch_excel, render_cv_form, render_history_tab
 
@@ -145,12 +147,96 @@ def _inject_theme_css(dark_mode: bool) -> None:
         div[data-testid="stAlert"] * {{
             color: var(--alert-text) !important;
         }}
+        [data-testid="stTooltipContent"],
+        [data-baseweb="tooltip"],
+        [role="tooltip"] {{
+            background-color: var(--bg-card) !important;
+            color: var(--text-main) !important;
+            border: 1px solid var(--border-color) !important;
+            border-radius: 8px !important;
+        }}
+        [data-testid="stTooltipContent"] *,
+        [data-baseweb="tooltip"] *,
+        [role="tooltip"] * {{
+            background-color: transparent !important;
+            color: var(--text-main) !important;
+        }}
 
         .hero-banner {{
             background: transparent;
+            padding: 6px 0 12px 0;
+            margin-bottom: 4px;
+        }}
+        .hero-logo-wrap {{
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }}
+        .hero-logo {{
+            height: 74px;
+            width: auto;
+            object-fit: contain;
+            flex-shrink: 0;
+        }}
+        .hero-logo-dark-wrap {{
+            background: rgba(255, 255, 255, 0.92);
+            border-radius: 10px;
+            padding: 6px 12px;
+            display: inline-flex;
+            align-items: center;
+        }}
+        .header-divider {{
             border-bottom: 1px solid var(--border-color);
-            padding: 6px 0 16px 0;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
+        }}
+
+        /* Pill Switch Style for Dark/Light Mode Toggle with smooth slide animation */
+        div[data-testid="stElementContainer"]:has(.theme-switch-anchor) {{
+            display: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }}
+        div[data-testid="stElementContainer"]:has(.theme-switch-anchor) + div[data-testid="stElementContainer"],
+        div[data-testid="stElementContainer"]:has(.theme-switch-anchor) + div[data-testid="stElementContainer"] > div.stButton {{
+            width: 100% !important;
+            display: flex !important;
+            justify-content: flex-end !important;
+        }}
+        div[data-testid="stElementContainer"]:has(.theme-switch-anchor) + div[data-testid="stElementContainer"] button {{
+            position: relative !important;
+            width: 64px !important;
+            min-width: 64px !important;
+            height: 32px !important;
+            min-height: 32px !important;
+            padding: 0 !important;
+            margin-left: auto !important;
+            border-radius: 999px !important;
+            background-color: {"#0F766E" if dark_mode else "#E2E8F0"} !important;
+            border: 1px solid {"#2DD4BF" if dark_mode else "#CBD5E1"} !important;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.18) !important;
+            transition: background-color 0.28s ease, border-color 0.28s ease !important;
+        }}
+        div[data-testid="stElementContainer"]:has(.theme-switch-anchor) + div[data-testid="stElementContainer"] button div[data-testid="stMarkdownContainer"] {{
+            position: absolute !important;
+            top: 3px !important;
+            left: {"34px" if dark_mode else "4px"} !important;
+            width: 24px !important;
+            height: 24px !important;
+            border-radius: 50% !important;
+            background-color: {"#0B1120" if dark_mode else "#FFFFFF"} !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25) !important;
+            transition: left 0.28s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.28s ease !important;
+        }}
+        div[data-testid="stElementContainer"]:has(.theme-switch-anchor) + div[data-testid="stElementContainer"] button:active div[data-testid="stMarkdownContainer"] {{
+            left: 19px !important;
+        }}
+        div[data-testid="stElementContainer"]:has(.theme-switch-anchor) + div[data-testid="stElementContainer"] button p {{
+            margin: 0 !important;
+            font-size: 13px !important;
+            line-height: 1 !important;
         }}
         .hero-brand {{
             color: var(--gold) !important;
@@ -172,7 +258,7 @@ def _inject_theme_css(dark_mode: bool) -> None:
             margin: 0;
         }}
 
-        /* Sticky completion bar (left-aligned, equal width with Passport & Photos card) */
+        /* Sticky completion bar (locked fixed height so cards below never jump) */
         .progress-card {{
             box-sizing: border-box;
             background: var(--bg-card);
@@ -181,6 +267,10 @@ def _inject_theme_css(dark_mode: bool) -> None:
             padding: 8px 14px;
             width: 100%;
             max-width: 100%;
+            height: 88px;
+            min-height: 88px;
+            max-height: 88px;
+            overflow: hidden;
             margin: 0 0 12px 0 !important;
             box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
         }}
@@ -300,7 +390,7 @@ def _inject_theme_css(dark_mode: bool) -> None:
             height: 100%;
             border-radius: 999px;
             background: linear-gradient(90deg, #16A34A, #22C55E);
-            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1) !important;
         }}
 
         /* Bold Start New Applicant button above progress with hover color change */
@@ -677,6 +767,25 @@ def _inject_theme_css(dark_mode: bool) -> None:
             font-weight: 700 !important;
         }}
 
+        /* Generate CV button hover color change */
+        div[data-testid="stElementContainer"]:has(.gen-cv-anchor) {{
+            display: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }}
+        div[data-testid="stElementContainer"]:has(.gen-cv-anchor) + div[data-testid="stElementContainer"] button {{
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease !important;
+        }}
+        div[data-testid="stElementContainer"]:has(.gen-cv-anchor) + div[data-testid="stElementContainer"] button:hover {{
+            background-color: var(--gold) !important;
+            color: #0B1120 !important;
+            border-color: var(--gold) !important;
+        }}
+        div[data-testid="stElementContainer"]:has(.gen-cv-anchor) + div[data-testid="stElementContainer"] button:hover p,
+        div[data-testid="stElementContainer"]:has(.gen-cv-anchor) + div[data-testid="stElementContainer"] button:hover span {{
+            color: #0B1120 !important;
+        }}
+
         @media (max-width: 768px) {{
             .block-container {{
                 padding-left: 1rem !important;
@@ -690,13 +799,30 @@ def _inject_theme_css(dark_mode: bool) -> None:
     )
 
 
+@st.cache_data(show_spinner=False)
+def _get_header_logo_b64() -> str:
+    p = ASSETS_DIR / "header_logo_transparent.png"
+    if not p.exists():
+        return ""
+    return base64.b64encode(p.read_bytes()).decode("ascii")
+
+
 def main() -> None:
     if "dark_mode" not in st.session_state:
         st.session_state["dark_mode"] = False
 
     _inject_theme_css(st.session_state["dark_mode"])
 
-    h_col, t_col = st.columns([4.5, 1.0])
+    logo_b64 = _get_header_logo_b64()
+    logo_html = ""
+    if logo_b64:
+        img_tag = f'<img class="hero-logo" src="data:image/png;base64,{logo_b64}" alt="Rawaes Recruitment logo" />'
+        if st.session_state["dark_mode"]:
+            logo_html = f'<div class="hero-logo-dark-wrap">{img_tag}</div>'
+        else:
+            logo_html = img_tag
+
+    h_col, l_col = st.columns([3.9, 1.5], vertical_alignment="center")
     with h_col:
         st.markdown(
             f"""
@@ -708,12 +834,10 @@ def main() -> None:
             """,
             unsafe_allow_html=True,
         )
-    with t_col:
-        st.write("")
-        toggle_lbl = "Light Mode" if st.session_state["dark_mode"] else "Dark Mode"
-        if st.button(toggle_lbl, use_container_width=True, key="theme_toggle_btn"):
-            st.session_state["dark_mode"] = not st.session_state["dark_mode"]
-            st.rerun()
+    with l_col:
+        if logo_html:
+            st.markdown(f'<div class="hero-logo-wrap">{logo_html}</div>', unsafe_allow_html=True)
+    st.markdown('<div class="header-divider"></div>', unsafe_allow_html=True)
 
     nav_tabs = ["Single applicant", "Batch (Excel)", "History", "Default Settings"]
     pending_tab = st.session_state.pop("_pending_nav_tab", None)
@@ -722,13 +846,22 @@ def main() -> None:
     if "active_nav_tab" not in st.session_state or st.session_state["active_nav_tab"] not in nav_tabs:
         st.session_state["active_nav_tab"] = "Single applicant"
 
-    active_tab = st.radio(
-        "Navigation",
-        nav_tabs,
-        horizontal=True,
-        label_visibility="collapsed",
-        key="active_nav_tab",
-    )
+    nav_col, sw_col = st.columns([4.4, 1.0], vertical_alignment="center")
+    with nav_col:
+        active_tab = st.radio(
+            "Navigation",
+            nav_tabs,
+            horizontal=True,
+            label_visibility="collapsed",
+            key="active_nav_tab",
+        )
+    with sw_col:
+        st.markdown('<div class="theme-switch-anchor"></div>', unsafe_allow_html=True)
+        toggle_lbl = "☀️" if st.session_state["dark_mode"] else "🌙"
+        toggle_help = "Switch to Light Mode" if st.session_state["dark_mode"] else "Switch to Dark Mode"
+        if st.button(toggle_lbl, help=toggle_help, key="theme_toggle_btn"):
+            st.session_state["dark_mode"] = not st.session_state["dark_mode"]
+            st.rerun()
     if active_tab == "Single applicant":
         render_cv_form()
     elif active_tab == "Batch (Excel)":
