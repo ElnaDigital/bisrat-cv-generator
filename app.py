@@ -799,12 +799,14 @@ def _inject_theme_css(dark_mode: bool) -> None:
     )
 
 
-@st.cache_data(show_spinner=False)
 def _get_header_logo_b64() -> str:
-    p = ASSETS_DIR / "header_logo_transparent.png"
-    if not p.exists():
-        return ""
-    return base64.b64encode(p.read_bytes()).decode("ascii")
+    for p in (
+        Path(__file__).resolve().parent / "assets" / "header_logo_transparent.png",
+        ASSETS_DIR / "header_logo_transparent.png",
+    ):
+        if p.exists():
+            return base64.b64encode(p.read_bytes()).decode("ascii")
+    return ""
 
 
 def main() -> None:
