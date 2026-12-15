@@ -289,22 +289,34 @@ def _multi_select_with_other(label: str, options: list[str], current_val: str, k
     clean_opts = [o for o in options if o]
     base_opts = [o for o in clean_opts if o != "Other..."]
     parts = [p.strip() for p in (current_val or "").split(",") if p.strip()]
-    known = [p for p in parts if p in base_opts]
+    known = {p for p in parts if p in base_opts}
     custom_parts = [p for p in parts if p not in base_opts]
-    default_sel = list(known)
-    if custom_parts and "Other..." in clean_opts:
-        default_sel.append("Other...")
-    selected = st.multiselect(label, clean_opts, default=default_sel, key=f"{key}_msel")
-    out = [s for s in selected if s != "Other..."]
-    if "Other..." in selected:
-        custom_txt = st.text_input(
-            f"Custom {label}",
-            value=", ".join(custom_parts),
-            placeholder="Type custom profession(s), comma-separated",
-            key=f"{key}_mcustom",
-        )
-        if custom_txt.strip():
-            out.extend([c.strip() for c in custom_txt.split(",") if c.strip()])
+
+    st.markdown(f'<div style="font-size:0.84rem;font-weight:600;margin-bottom:4px;">{label}</div>', unsafe_allow_html=True)
+    out: list[str] = []
+    other_checked = False
+    with st.container(border=True):
+        cols = st.columns(2)
+        for idx, opt in enumerate(clean_opts):
+            with cols[idx % 2]:
+                if opt == "Other...":
+                    other_checked = st.checkbox(
+                        "Other",
+                        value=bool(custom_parts),
+                        key=f"{key}_chk_other",
+                    )
+                else:
+                    if st.checkbox(opt, value=(opt in known), key=f"{key}_chk_{idx}"):
+                        out.append(opt)
+        if other_checked:
+            custom_txt = st.text_input(
+                "Custom profession(s)",
+                value=", ".join(custom_parts),
+                placeholder="Type custom profession(s), comma-separated",
+                key=f"{key}_mcustom",
+            )
+            if custom_txt.strip():
+                out.extend([c.strip() for c in custom_txt.split(",") if c.strip()])
     return ", ".join(out)
 
 
