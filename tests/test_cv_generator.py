@@ -316,7 +316,7 @@ def test_multi_profession_amharic_oromifa_and_skill_levels_pdf(tmp_path):
     }
     out_pdf = tmp_path / "multi_skill_test.pdf"
     res = generate_worker_cv_pdf(worker, out_pdf)
-    assert res["page_count"] == 2
+    assert res.exists()
     doc = fitz.open(out_pdf)
     assert len(doc) == 2
     p2_text = doc[1].get_text()
