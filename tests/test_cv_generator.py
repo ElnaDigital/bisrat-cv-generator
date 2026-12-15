@@ -251,9 +251,9 @@ def test_default_settings_persistence_and_draft_isolation(tmp_path, monkeypatch)
     assert draft1["arabic_proficiency"] == "Good"
     assert draft1["education_level"] == "High School"
     assert draft1["first_time"] is True
-    assert draft1["skills_yes_no"]["Cooking"] == "YES"
-    assert draft1["skills_yes_no"]["Cleaning"] == "YES"
-    assert draft1["skills_yes_no"]["Baby Sitting"] == "NO"
+    assert draft1["skills_yes_no"]["Cooking"] == "Expert"
+    assert draft1["skills_yes_no"]["Cleaning"] == "Expert"
+    assert draft1["skills_yes_no"]["Baby Sitting"] == "Non"
     assert draft1["profile_summary"] == "Reliable housemaid."
 
     # Always empty (or locked +251 prefix with no digits) on new CV
@@ -278,3 +278,48 @@ def test_default_settings_persistence_and_draft_isolation(tmp_path, monkeypatch)
     assert draft3["salary"] == ""
     assert draft3["position"] == ""
     assert draft3["first_time"] is False
+
+
+def test_multi_profession_amharic_oromifa_and_skill_levels_pdf(tmp_path):
+    """Verify multi-profession, Amharic/Oromifa languages, multi-level skills, and optional empty remarks produce 2 A4 pages."""
+    worker = {
+        "full_name": "TIGIST BEKELE TADESSE",
+        "salary": "1200",
+        "currency": "SR",
+        "contact_number": "+251911223344",
+        "position": "HOUSE MAID, COOK, HOME NANNY",
+        "preferred_country": "SAUDI ARABIA",
+        "nationality": "ETHIOPIAN",
+        "date_of_birth": "1998-05-12",
+        "living_town": "ADAMA",
+        "religion": "CHRISTIAN",
+        "place_of_birth": "OROMIA",
+        "english_proficiency": "Very Good",
+        "arabic_proficiency": "Good",
+        "amharic_proficiency": "Excellent",
+        "oromifa_proficiency": "Excellent",
+        "education_level": "High School",
+        "first_time": True,
+        "skills_yes_no": {
+            "Cooking": "Expert",
+            "Washing": "Advanced",
+            "Ironing": "Intermediate",
+            "Cleaning": "Expert",
+            "Sewing": "Beginner",
+            "Disabled Care": "Non",
+            "Children Care": "Advanced",
+            "Baby Sitting": "Intermediate",
+            "Arabic Cooking": "Beginner",
+            "Tutoring": "Non",
+        },
+        "profile_summary": "",  # Remarks optional
+    }
+    out_pdf = tmp_path / "multi_skill_test.pdf"
+    res = generate_worker_cv_pdf(worker, out_pdf)
+    assert res["page_count"] == 2
+    doc = fitz.open(out_pdf)
+    assert len(doc) == 2
+    p2_text = doc[1].get_text()
+    assert "Amharic" in p2_text
+    assert "Oromifa" in p2_text
+    assert "Sewing" in p2_text
