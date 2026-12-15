@@ -44,7 +44,9 @@ EDUCATION_LEVELS = [
     {"en": "University", "ar": "جامعي"},
 ]
 
-# Required skills with YES / NO selection
+# Required skills with proficiency rating selection
+SKILL_LEVELS = ["Expert", "Advanced", "Intermediate", "Beginner", "Non"]
+
 REQUIRED_SKILLS = [
     {"en": "Baby Sitting", "ar": "رعاية الرضع"},
     {"en": "Disabled Care", "ar": "رعاية ذوي الاحتياجات"},
