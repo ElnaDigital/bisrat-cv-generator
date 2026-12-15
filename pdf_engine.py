@@ -212,22 +212,27 @@ def _map_professions(worker: dict[str, Any]) -> tuple[set[str], str]:
     selected = set(worker.get("professions") or [])
     custom = (worker.get("custom_profession") or "").strip()
     if not selected and worker.get("position"):
-        pos = worker["position"].strip().lower()
-        if "driver" in pos:
-            selected.add("Private Driver (Male)" if "male" in pos and "female" not in pos else "Private Driver (Female)")
-        elif "cook" in pos:
-            selected.add("Cook (Female)")
-        elif "nanny" in pos or "baby" in pos:
-            selected.add("Home Nanny")
-        elif "care" in pos or "nurse" in pos:
-            selected.add("Caregiver")
-        elif "teacher" in pos or "tutor" in pos:
-            selected.add("Private Teacher")
-        elif "maid" in pos or "domestic" in pos or "house" in pos:
-            selected.add("Domestic Worker (Female)")
-        else:
-            selected.add("Other")
-            custom = worker["position"].strip()
+        raw_items = [p.strip() for p in str(worker["position"]).split(",") if p.strip()]
+        custom_parts: list[str] = []
+        for raw_item in raw_items:
+            pos = raw_item.lower()
+            if "driver" in pos:
+                selected.add("Private Driver (Male)" if "male" in pos and "female" not in pos else "Private Driver (Female)")
+            elif "cook" in pos:
+                selected.add("Cook (Female)" if "male" not in pos or "female" in pos else "Cook (Male)")
+            elif "nanny" in pos or "baby" in pos:
+                selected.add("Home Nanny")
+            elif "care" in pos or "nurse" in pos:
+                selected.add("Caregiver")
+            elif "teacher" in pos or "tutor" in pos:
+                selected.add("Private Teacher")
+            elif "maid" in pos or "domestic" in pos or "house" in pos:
+                selected.add("Domestic Worker (Female)" if "male" not in pos or "female" in pos else "Domestic Worker (Male)")
+            else:
+                selected.add("Other")
+                custom_parts.append(raw_item)
+        if custom_parts and not custom:
+            custom = ", ".join(custom_parts)
     return selected, custom
 
 
@@ -547,13 +552,15 @@ def _draw_page_2(c: canvas.Canvas, worker: dict[str, Any], font_reg: str, font_b
         c.drawCentredString(px + prof_col_w / 2.0, sub_y + 4, shape_bidi(pl_ar))
 
     cursor_y = sub_y
-    lang_row_h = 25.0
+    lang_row_h = 19.5
     other_lang = (worker.get("other_language_name") or "").strip()
     other_lvl = _map_level_to_template(worker.get("other_language_proficiency") or "")
     lang_rows = [
         ("Arabic Language", "اللغة العربية", _map_level_to_template(worker.get("arabic_proficiency") or "")),
         ("English Language", "اللغة الإنجليزية", _map_level_to_template(worker.get("english_proficiency") or "")),
-        (f"Other Language: {other_lang}" if other_lang else "Other Language: ___________", "لغة أخرى - اكتب اسم اللغة ثم حدد مستواها", other_lvl),
+        ("Amharic Language", "اللغة الأمهرية", _map_level_to_template(worker.get("amharic_proficiency") or "")),
+        ("Oromifa Language", "لغة الأورومو", _map_level_to_template(worker.get("oromifa_proficiency") or "")),
+        (f"Other Language: {other_lang}" if other_lang else "Other Language: ___________", "لغة أخرى", other_lvl),
     ]
     lang_total_h = lang_row_h * len(lang_rows)
     lang_y = cursor_y - lang_total_h
@@ -669,7 +676,7 @@ def _draw_page_2(c: canvas.Canvas, worker: dict[str, Any], font_reg: str, font_b
         c.drawCentredString(px + prof_col_w / 2.0, sk_sub_y + 3.5, shape_bidi(pl_ar))
 
     cursor_y = sk_sub_y
-    sk_row_h = 22.0
+    sk_row_h = 20.0
     skills_total_h = sk_row_h * len(TEMPLATE_SKILLS)
     skills_y = cursor_y - skills_total_h
     c.setFillColor(cream)
@@ -691,15 +698,17 @@ def _draw_page_2(c: canvas.Canvas, worker: dict[str, Any], font_reg: str, font_b
         _draw_bilingual_label(c, MARGIN_X + 8, ry + sk_row_h / 2.0, sk_en, sk_ar, font_reg, font_bold, gold, 7.8, 6.6)
         sel_lvl = _map_level_to_template(skill_ratings.get(sk_en, ""))
         if not sel_lvl:
-            # Map from YES/NO form fields if ratings not explicitly set
+            raw_yn = ""
             if sk_en in yes_no:
-                sel_lvl = "Expert" if yes_no[sk_en] == "YES" else "Non"
+                raw_yn = yes_no[sk_en]
             elif sk_en == "Child Care" and "Children Care" in yes_no:
-                sel_lvl = "Expert" if yes_no["Children Care"] == "YES" else "Non"
+                raw_yn = yes_no["Children Care"]
             elif sk_en == "Newborn Care" and "Baby Sitting" in yes_no:
-                sel_lvl = "Expert" if yes_no["Baby Sitting"] == "YES" else "Non"
+                raw_yn = yes_no["Baby Sitting"]
             elif sk_en == "Elderly Care" and "Disabled Care" in yes_no:
-                sel_lvl = "Expert" if yes_no["Disabled Care"] == "YES" else "Non"
+                raw_yn = yes_no["Disabled Care"]
+            if raw_yn:
+                sel_lvl = _map_level_to_template(raw_yn) or ("Expert" if str(raw_yn).upper() == "YES" else "Non")
 
         for c_idx, (pl_en, _) in enumerate(TEMPLATE_LEVELS):
             px = MARGIN_X + lbl_col_w + c_idx * prof_col_w
