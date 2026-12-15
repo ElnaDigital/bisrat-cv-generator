@@ -575,6 +575,13 @@ def _inject_theme_css(dark_mode: bool) -> None:
             background-color: var(--bg-card-alt) !important;
             color: var(--teal) !important;
         }}
+        [data-baseweb="tag"],
+        [data-baseweb="tag"] span,
+        [data-baseweb="tag"] svg {{
+            background-color: var(--teal-dark) !important;
+            color: #FFFFFF !important;
+            fill: #FFFFFF !important;
+        }}
         [data-testid="stExpander"] summary svg,
         [data-testid="stSelectbox"] svg,
         [data-testid="stFileUploaderFile"] *,
