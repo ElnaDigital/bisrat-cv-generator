@@ -2,13 +2,14 @@
 
 import streamlit as st
 
-from config import CURRENCIES, EDUCATION_LEVELS, LANGUAGE_PROFICIENCY_LEVELS, REQUIRED_SKILLS
+from config import CURRENCIES, EDUCATION_LEVELS, LANGUAGE_PROFICIENCY_LEVELS, REQUIRED_SKILLS, SKILL_LEVELS
 from settings_store import load_default_settings, reset_default_settings, save_default_settings
 from views.worker_form import (
     COUNTRY_OPTIONS,
     NATIONALITY_OPTIONS,
     POSITION_OPTIONS,
     RELIGION_OPTIONS,
+    _multi_select_with_other,
     _searchable_select_with_other,
     sync_untouched_draft_with_defaults,
 )
@@ -53,8 +54,8 @@ def render_default_settings_tab() -> None:
                     key=f"def_currency_{sver}",
                 )
         with c2:
-            s["position"] = _searchable_select_with_other(
-                "Default Position",
+            s["position"] = _multi_select_with_other(
+                "Default Position (select one or more)",
                 POSITION_OPTIONS,
                 s.get("position", ""),
                 f"def_pos_{sver}",
@@ -119,6 +120,13 @@ def render_default_settings_tab() -> None:
                 index=prof_opts.index(eng_cur) if eng_cur in prof_opts else 0,
                 key=f"def_eng_{sver}",
             )
+            amh_cur = s.get("amharic_proficiency", "")
+            s["amharic_proficiency"] = st.selectbox(
+                "Default Amharic Proficiency",
+                prof_opts,
+                index=prof_opts.index(amh_cur) if amh_cur in prof_opts else 0,
+                key=f"def_amh_{sver}",
+            )
         with l2:
             ara_cur = s.get("arabic_proficiency", "Poor")
             s["arabic_proficiency"] = st.selectbox(
@@ -126,6 +134,13 @@ def render_default_settings_tab() -> None:
                 prof_opts,
                 index=prof_opts.index(ara_cur) if ara_cur in prof_opts else 0,
                 key=f"def_ara_{sver}",
+            )
+            oro_cur = s.get("oromifa_proficiency", "")
+            s["oromifa_proficiency"] = st.selectbox(
+                "Default Oromifa Proficiency",
+                prof_opts,
+                index=prof_opts.index(oro_cur) if oro_cur in prof_opts else 0,
+                key=f"def_oro_{sver}",
             )
         with l3:
             edu_cur = s.get("education_level", "High School")
@@ -147,17 +162,23 @@ def render_default_settings_tab() -> None:
 
     # 6. Skills & Experiences
     with st.container(border=True):
-        st.markdown("#### Skills & Experiences (Default YES / NO)")
-        skills_map = s.setdefault("skills_yes_no", {sk["en"]: "NO" for sk in REQUIRED_SKILLS})
+        st.markdown("#### Skills & Experiences (Default Level)")
+        skills_map = s.setdefault("skills_yes_no", {sk["en"]: "Non" for sk in REQUIRED_SKILLS})
+        valid_lvls = {lvl.lower(): lvl for lvl in SKILL_LEVELS}
         sk_cols = st.columns(3)
         for idx, sk in enumerate(REQUIRED_SKILLS):
             with sk_cols[idx % 3]:
-                cur_val = "YES" if str(skills_map.get(sk["en"], "NO")).upper() == "YES" else "NO"
-                skills_map[sk["en"]] = st.radio(
+                raw_val = str(skills_map.get(sk["en"], "Non") or "Non").strip()
+                if raw_val.upper() == "YES":
+                    cur_val = "Expert"
+                elif raw_val.upper() == "NO":
+                    cur_val = "Non"
+                else:
+                    cur_val = valid_lvls.get(raw_val.lower(), "Non")
+                skills_map[sk["en"]] = st.selectbox(
                     sk["en"],
-                    ["YES", "NO"],
-                    index=0 if cur_val == "YES" else 1,
-                    horizontal=True,
+                    SKILL_LEVELS,
+                    index=SKILL_LEVELS.index(cur_val),
                     key=f"def_sk_{idx}_{sver}",
                 )
 
