@@ -25,6 +25,7 @@ from config import (
     LANGUAGE_PROFICIENCY_LEVELS,
     PHYSICAL_STATUS_FIELDS,
     REQUIRED_SKILLS,
+    SKILL_LEVELS,
 )
 from image_utils import (
     ImageValidationError,
@@ -55,10 +56,17 @@ COUNTRY_OPTIONS = [
 
 def _default_draft() -> dict[str, Any]:
     defaults = load_default_settings()
-    skills = {
-        sk["en"]: ("YES" if defaults.get("skills_yes_no", {}).get(sk["en"], "NO") == "YES" else "NO")
-        for sk in REQUIRED_SKILLS
-    }
+    raw_skills = defaults.get("skills_yes_no", {})
+    valid_lvls = {lvl.lower(): lvl for lvl in SKILL_LEVELS}
+    skills = {}
+    for sk in REQUIRED_SKILLS:
+        rv = str(raw_skills.get(sk["en"], "Non") or "Non").strip()
+        if rv.upper() == "YES":
+            skills[sk["en"]] = "Expert"
+        elif rv.upper() == "NO":
+            skills[sk["en"]] = "Non"
+        else:
+            skills[sk["en"]] = valid_lvls.get(rv.lower(), "Non")
     return {
         "full_name": "",
         "output_filename": "",
@@ -79,6 +87,8 @@ def _default_draft() -> dict[str, Any]:
         "place_of_issue": "",
         "english_proficiency": defaults.get("english_proficiency", "Good"),
         "arabic_proficiency": defaults.get("arabic_proficiency", "Poor"),
+        "amharic_proficiency": defaults.get("amharic_proficiency", ""),
+        "oromifa_proficiency": defaults.get("oromifa_proficiency", ""),
         "education_level": defaults.get("education_level", "High School"),
         "first_time": bool(defaults.get("first_time", False)),
         "previous_employment": [{"country": "", "position": "", "from_date": "", "to_date": ""}],
@@ -275,8 +285,31 @@ def _searchable_select_with_other(label: str, options: list[str], current_val: s
         return sel
 
 
+def _multi_select_with_other(label: str, options: list[str], current_val: str, key: str) -> str:
+    clean_opts = [o for o in options if o]
+    base_opts = [o for o in clean_opts if o != "Other..."]
+    parts = [p.strip() for p in (current_val or "").split(",") if p.strip()]
+    known = [p for p in parts if p in base_opts]
+    custom_parts = [p for p in parts if p not in base_opts]
+    default_sel = list(known)
+    if custom_parts and "Other..." in clean_opts:
+        default_sel.append("Other...")
+    selected = st.multiselect(label, clean_opts, default=default_sel, key=f"{key}_msel")
+    out = [s for s in selected if s != "Other..."]
+    if "Other..." in selected:
+        custom_txt = st.text_input(
+            f"Custom {label}",
+            value=", ".join(custom_parts),
+            placeholder="Type custom profession(s), comma-separated",
+            key=f"{key}_mcustom",
+        )
+        if custom_txt.strip():
+            out.extend([c.strip() for c in custom_txt.split(",") if c.strip()])
+    return ", ".join(out)
+
+
 def _compute_category_progress(draft: dict[str, Any]) -> tuple[int, list[dict[str, Any]]]:
-    """Compute classified progress across 6 categories totaling 100%."""
+    """Compute classified progress across 5 mandatory categories totaling 100% (Remarks is optional)."""
     pending = set(draft.get("_pending_uploads", {}).keys())
     phys = draft.get("physical_status", {}) or {}
     categories = [
@@ -291,7 +324,7 @@ def _compute_category_progress(draft: dict[str, Any]) -> tuple[int, list[dict[st
         ),
         (
             "Job",
-            20,
+            25,
             [
                 bool(draft.get("full_name", "").strip()),
                 len(draft.get("contact_number", "").strip()) > 4,
@@ -312,7 +345,7 @@ def _compute_category_progress(draft: dict[str, Any]) -> tuple[int, list[dict[st
         ),
         (
             "Personal",
-            15,
+            20,
             [
                 bool(draft.get("nationality", "").strip()),
                 bool(draft.get("date_of_birth", "").strip()),
@@ -328,11 +361,6 @@ def _compute_category_progress(draft: dict[str, Any]) -> tuple[int, list[dict[st
                 bool(str(phys.get(f["key"], "")).strip())
                 for f in PHYSICAL_STATUS_FIELDS
             ],
-        ),
-        (
-            "Summary",
-            10,
-            [bool(draft.get("profile_summary", "").strip())],
         ),
     ]
 
@@ -767,8 +795,8 @@ def render_cv_form() -> None:
                 )
                 draft["contact_number"] = _normalize_ethiopian_phone(raw_phone)
             with a2:
-                draft["position"] = _searchable_select_with_other(
-                    "POSITION (type to search, e.g. house)", POSITION_OPTIONS, draft["position"], f"pos_{fver}"
+                draft["position"] = _multi_select_with_other(
+                    "POSITION (select one or more)", POSITION_OPTIONS, draft["position"], f"pos_{fver}"
                 )
                 draft["preferred_country"] = _searchable_select_with_other(
                     "PREFERRED COUNTRY (type to search)", COUNTRY_OPTIONS, draft["preferred_country"], f"cnt_{fver}"
@@ -788,11 +816,16 @@ def render_cv_form() -> None:
         # 3. Languages & education
         with st.expander("Languages & education", expanded=(focus_sec == "languages")):
             prof_opts = [p["en"] for p in LANGUAGE_PROFICIENCY_LEVELS]
+            prof_opts_opt = [""] + prof_opts
             edu_opts = [e["en"] for e in EDUCATION_LEVELS]
             le1, le2 = st.columns(2)
             with le1:
                 draft["english_proficiency"] = st.selectbox(
                     "ENGLISH", prof_opts, index=prof_opts.index(draft["english_proficiency"]) if draft["english_proficiency"] in prof_opts else 2, key=f"eng_{fver}"
+                )
+                amh_cur = draft.get("amharic_proficiency", "")
+                draft["amharic_proficiency"] = st.selectbox(
+                    "AMHARIC", prof_opts_opt, index=prof_opts_opt.index(amh_cur) if amh_cur in prof_opts_opt else 0, key=f"amh_{fver}"
                 )
                 draft["education_level"] = st.selectbox(
                     "EDUCATION LEVEL", edu_opts, index=edu_opts.index(draft["education_level"]) if draft["education_level"] in edu_opts else 3, key=f"edu_{fver}"
@@ -800,6 +833,10 @@ def render_cv_form() -> None:
             with le2:
                 draft["arabic_proficiency"] = st.selectbox(
                     "ARABIC", prof_opts, index=prof_opts.index(draft["arabic_proficiency"]) if draft["arabic_proficiency"] in prof_opts else 3, key=f"ara_{fver}"
+                )
+                oro_cur = draft.get("oromifa_proficiency", "")
+                draft["oromifa_proficiency"] = st.selectbox(
+                    "OROMIFA", prof_opts_opt, index=prof_opts_opt.index(oro_cur) if oro_cur in prof_opts_opt else 0, key=f"oro_{fver}"
                 )
 
         # 4. Previous employment abroad
@@ -869,22 +906,32 @@ def render_cv_form() -> None:
         # 7. Skills & experiences
         with st.expander("Skills & experiences", expanded=True):
             skills_map = draft.setdefault("skills_yes_no", {})
+            valid_lvls = {lvl.lower(): lvl for lvl in SKILL_LEVELS}
             s_cols = st.columns(3)
             for idx, sk in enumerate(REQUIRED_SKILLS):
                 with s_cols[idx % 3]:
-                    cur = skills_map.get(sk["en"], "NO")
-                    skills_map[sk["en"]] = st.radio(
-                        sk["en"].upper(), ["YES", "NO"], index=0 if cur == "YES" else 1, horizontal=True, key=f"sk_{idx}_{fver}"
+                    raw_cur = str(skills_map.get(sk["en"], "Non") or "Non").strip()
+                    if raw_cur.upper() == "YES":
+                        cur = "Expert"
+                    elif raw_cur.upper() == "NO":
+                        cur = "Non"
+                    else:
+                        cur = valid_lvls.get(raw_cur.lower(), "Non")
+                    skills_map[sk["en"]] = st.selectbox(
+                        sk["en"].upper(),
+                        SKILL_LEVELS,
+                        index=SKILL_LEVELS.index(cur),
+                        key=f"sk_{idx}_{fver}",
                     )
 
-        # 8. Profile summary
+        # 8. Profile summary / Remarks (Optional)
         st.markdown('<div id="sec_summary"></div>', unsafe_allow_html=True)
-        with st.expander("Profile summary", expanded=(focus_sec == "summary" or (bool(st.session_state.get("show_missing_red")) and not draft["profile_summary"].strip()))):
+        with st.expander("Profile summary / Remarks (Optional)", expanded=(focus_sec == "summary")):
             draft["profile_summary"] = st.text_area(
-                "Profile summary (English, Arabic, or Mixed)",
+                "Profile summary / Remarks (Optional — English, Arabic, or Mixed)",
                 value=draft["profile_summary"],
                 height=110,
-                placeholder="Write a concise professional summary...",
+                placeholder="Optional remarks or professional summary...",
                 key=f"summary_{fver}",
             )
 
@@ -900,7 +947,7 @@ def render_cv_form() -> None:
         "FULL NAME *": bool(draft["full_name"].strip()),
         "SALARY": bool(draft["salary"].strip()),
         "PHONE NUMBER (auto +251)": len(draft["contact_number"].strip()) > 4,
-        "POSITION (type to search, e.g. house)": bool(draft["position"].strip()),
+        "POSITION (select one or more)": bool(draft["position"].strip()),
         "PREFERRED COUNTRY (type to search)": bool(draft["preferred_country"].strip()),
         "NUMBER": bool(draft["passport_no"].strip()),
         "DATE OF ISSUE": bool(draft["passport_issue_date"].strip()),
@@ -915,7 +962,6 @@ def render_cv_form() -> None:
         "NO. OF CHILDREN": bool(str(phys.get("num_children", "")).strip()),
         "HEIGHT (CM)": bool(str(phys.get("height_cm", "")).strip()),
         "WEIGHT (KG)": bool(str(phys.get("weight_kg", "")).strip()),
-        "Profile summary (English, Arabic, or Mixed)": bool(draft["profile_summary"].strip()),
     }
     uploader_label_map = {
         "Upload passport scan (JPG, PNG, WEBP, PDF)": has_passport,
@@ -979,7 +1025,7 @@ def render_cv_form() -> None:
                         if (!firstMissingEl) firstMissingEl = u;
                     }}
                 }});
-                doc.querySelectorAll('div[data-testid="stTextInput"], div[data-testid="stTextArea"], div[data-testid="stSelectbox"]').forEach(function(w) {{
+                doc.querySelectorAll('div[data-testid="stTextInput"], div[data-testid="stTextArea"], div[data-testid="stSelectbox"], div[data-testid="stMultiSelect"]').forEach(function(w) {{
                     const lbl = w.querySelector('label');
                     if (!lbl) return;
                     const txt = lbl.innerText.trim();
