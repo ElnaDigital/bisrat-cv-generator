@@ -3,7 +3,7 @@
 import json
 from typing import Any
 
-from config import BASE_DIR, CURRENCIES, EDUCATION_LEVELS, LANGUAGE_PROFICIENCY_LEVELS, REQUIRED_SKILLS
+from config import BASE_DIR, CURRENCIES, EDUCATION_LEVELS, LANGUAGE_PROFICIENCY_LEVELS, REQUIRED_SKILLS, SKILL_LEVELS
 
 DEFAULT_SETTINGS_FILE = BASE_DIR / "data" / "default_settings.json"
 
@@ -21,9 +21,11 @@ def get_factory_default_settings() -> dict[str, Any]:
         "place_of_birth": "",
         "english_proficiency": "Good",
         "arabic_proficiency": "Poor",
+        "amharic_proficiency": "",
+        "oromifa_proficiency": "",
         "education_level": "High School",
         "first_time": False,
-        "skills_yes_no": {sk["en"]: "NO" for sk in REQUIRED_SKILLS},
+        "skills_yes_no": {sk["en"]: "Non" for sk in REQUIRED_SKILLS},
         "profile_summary": "",
     }
 
@@ -51,19 +53,32 @@ def _sanitize_settings(raw: dict[str, Any] | None) -> dict[str, Any]:
 
     eng = str(raw.get("english_proficiency", base["english_proficiency"]) or "").strip()
     ara = str(raw.get("arabic_proficiency", base["arabic_proficiency"]) or "").strip()
+    amh = str(raw.get("amharic_proficiency", base["amharic_proficiency"]) or "").strip()
+    oro = str(raw.get("oromifa_proficiency", base["oromifa_proficiency"]) or "").strip()
     edu = str(raw.get("education_level", base["education_level"]) or "").strip()
     base["english_proficiency"] = eng if eng in prof_opts else base["english_proficiency"]
     base["arabic_proficiency"] = ara if ara in prof_opts else base["arabic_proficiency"]
+    base["amharic_proficiency"] = amh if amh in prof_opts else base["amharic_proficiency"]
+    base["oromifa_proficiency"] = oro if oro in prof_opts else base["oromifa_proficiency"]
     base["education_level"] = edu if edu in edu_opts else base["education_level"]
 
     base["first_time"] = bool(raw.get("first_time", False))
 
     raw_skills = raw.get("skills_yes_no", {})
     if isinstance(raw_skills, dict):
-        base["skills_yes_no"] = {
-            sk["en"]: ("YES" if str(raw_skills.get(sk["en"], "NO")).upper() == "YES" else "NO")
-            for sk in REQUIRED_SKILLS
-        }
+        valid_lvls = {lvl.lower(): lvl for lvl in SKILL_LEVELS}
+        cleaned_skills = {}
+        for sk in REQUIRED_SKILLS:
+            rv = str(raw_skills.get(sk["en"], "Non") or "Non").strip()
+            if rv.upper() == "YES":
+                cleaned_skills[sk["en"]] = "Expert"
+            elif rv.upper() == "NO":
+                cleaned_skills[sk["en"]] = "Non"
+            elif rv.lower() in valid_lvls:
+                cleaned_skills[sk["en"]] = valid_lvls[rv.lower()]
+            else:
+                cleaned_skills[sk["en"]] = "Non"
+        base["skills_yes_no"] = cleaned_skills
 
     base["profile_summary"] = str(raw.get("profile_summary", "") or "")
     return base
